@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Personal Notes</title>
+  <link href="https://fonts.googleapis.com/css?family=Roboto:400,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #3a86ff;
+      --accent-dark: #265fbe;
+      --main-bg: #f5f6fa;
+      --card-bg: #fff;
+      --delete-color: #fb3640;
+      --delete-dark: #af262d;
+      --text: #222;
+      --shadow: 0 2px 10px rgba(58,134,255,0.09);
+    }
+    [data-theme="dark"] {
+      --main-bg: #191c23;
+      --card-bg: #242730;
+      --accent: #89d8fc;
+      --accent-dark: #56a3c2;
+      --text: #fff;
+      --shadow: 0 2px 13px rgba(137,216,252,0.14);
+    }
+    html, body {
+      padding: 0; margin: 0;
+      background: var(--main-bg);
+      color: var(--text);
+      font-family: 'Roboto', Arial, sans-serif;
+      font-size: 17px;
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 21px 0;
+      position: sticky; top: 0;
+      box-shadow: 0 2px 12px rgba(58,134,255,0.11);
+      text-align: center; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 13px;
+    }
+    header h2 { margin: 0 0 0 10px; font-size: 1.3em; letter-spacing: 1px; }
+    .search-box {
+      flex: 1; max-width: 180px; margin: 0 10px;
+    }
+    .search-box input {
+      width: 100%; padding: 7px 10px; border-radius: 16px;
+      border: none; font-size: 1em; outline: none;
+    }
+    .toggle-theme-btn {
+      background: none; color: #fff; border: none; font-size: 1.1em;
+      margin-right: 12px; cursor: pointer; border-radius: 50%; width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center; transition: background 0.2s;
+    }
+    .toggle-theme-btn:hover { background: rgba(255,255,255,0.18); }
+    .container {
+      display: flex; flex-wrap: wrap;
+      justify-content: center; gap: 16px;
+      margin: 16px auto 30px auto; max-width: 640px;
+    }
+    .note-card {
+      background: var(--card-bg); color: var(--text);
+      border-radius: 14px; box-shadow: var(--shadow);
+      width: 98vw; max-width: 470px; min-height: 160px;
+      padding: 20px 20px 18px 20px; display: flex; flex-direction: column;
+      position: relative; word-break: break-word;
+      border-top: 4px solid var(--accent);
+    }
+    .note-pinned { box-shadow: 0 0 16px #fbbf2380, var(--shadow); }
+    .color-palette {
+      display: flex; gap: 6px; margin-bottom: 9px;
+    }
+    .color-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid #fff; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .color-dot.selected { border: 2px solid #2a2a32; }
+    .note-title, .note-content {
+      width: 100%; font-family: inherit; border: 0; outline: none;
+      border-radius: 7px; background: #eaf1fa33; color: inherit;
+      padding: 12px; font-size: 1.15em; margin-bottom: 10px; resize: none;
+      box-sizing: border-box;
+    }
+    .note-title { font-weight: bold; background: #f0f8ff77; min-height: 36px; }
+    .note-content {
+      background: #eef3f8d8;
+      min-height: 180px; /* MORE SPACE */
+      max-height: 420px;
+      line-height: 1.65;
+      font-size: 1.10em;
+      box-shadow: 0 2px 9px #3a86ff13;
+      margin-bottom: 13px;
+      transition: box-shadow 0.12s;
+    }
+    .note-content:focus { box-shadow: 0 0 0 2px #3a86ff55; }
+    .note-actions {
+      display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: auto; flex-wrap: wrap;
+    }
+    .btn {
+      color: #fff; background: var(--accent); border: 0;
+      padding: 7px 16px; border-radius: 20px; cursor: pointer;
+      font-weight: 500; font-size: 1em; transition: background 0.2s;
+    }
+    .btn:hover, .btn:focus { background: var(--accent-dark); }
+    .delete-btn { background: var(--delete-color); }
+    .delete-btn:hover { background: var(--delete-dark); }
+    .pin-btn, .unpin-btn { background: #fbbf24; color: #333; }
+    .pin-btn:hover, .unpin-btn:hover { background: #b99112; }
+    .add-btn {
+      position: fixed; right: 15px; bottom: 15px;
+      background: var(--accent); color: #fff; border-radius: 50%;
+      width: 52px; height: 52px; font-size: 2em;
+      box-shadow: 0 4px 16px rgba(58,134,255,0.17);
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 1000; transition: background 0.2s;
+    }
+    .add-btn:hover { background: var(--accent-dark); }
+    .checklist { margin-bottom: 12px; }
+    .checklist input[type="checkbox"] { transform: scale(1.23); margin-right: 8px; }
+    .reminder {
+      font-size:0.97em; color:#888; margin-bottom: 7px; margin-top: 4px;
+    }
+    @media (max-width: 700px) {
+      .container { gap: 8px; }
+      .note-card { width: 97vw; max-width: 99vw; }
+      .add-btn { right: 9px; bottom: 9px; }
+      .note-content { min-height: 140px; max-height: 300px; }
+    }
+    @media (max-width: 440px) {
+      .note-card, .container {
+        width: 100vw !important; max-width: 100vw !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>My Personal Notes</h2>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search..." autocomplete="off">
+    </div>
+    <button class="toggle-theme-btn" id="themeBtn" title="Toggle dark/light mode">🌙</button>
+  </header>
+  <main>
+    <div class="container" id="notes-container"></div>
+    <button class="add-btn" id="addNoteBtn" title="Add note">+</button>
+  </main>
+  <script>
+    // Theme
+    function setTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+      localStorage.setItem("notes-theme", theme);
+      document.getElementById("themeBtn").textContent = theme === "dark" ? "🌞" : "🌙";
+    }
+    function initTheme() {
+      let theme = localStorage.getItem("notes-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      setTheme(theme);
+    }
+    document.getElementById("themeBtn").onclick = () => {
+      let theme = document.body.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      setTheme(theme);
+    };
+    initTheme();
+
+    const noteColors = ["#ffb703","#90be6d","#43aa8b","#577590","#fb3640","#3a86ff","#fbbf24","#8ecae6","#adb5bd"];
+    function getNotes() { return JSON.parse(localStorage.getItem("notes-list") || "[]"); }
+    function saveNotes(notes) { localStorage.setItem("notes-list", JSON.stringify(notes)); }
+
+    function askNotificationPermission() {
+      if ("Notification" in window && Notification.permission !== "granted") {
+        Notification.requestPermission();
+      }
+    }
+    askNotificationPermission();
+
+    setInterval(() => {
+      const notes = getNotes();
+      notes.forEach((note, idx) => {
+        if (note.reminder && !note.reminded && new Date(note.reminder).getTime() <= Date.now()) {
+          notifyUser(note.title || "Note Reminder", note.content || "You set a reminder for this note.");
+          notes[idx].reminded = true;
+          saveNotes(notes);
+          renderNotes(document.getElementById("searchInput").value.trim().toLowerCase());
+        }
+      });
+    }, 30000);
+
+    function notifyUser(title, body) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body });
+      }
+    }
+
+    function renderNotes(filterText = "") {
+      const container = document.getElementById("notes-container");
+      container.innerHTML = "";
+
+      let notes = getNotes();
+      const pinned = notes.filter(n => n.pinned);
+      const others = notes.filter(n => !n.pinned);
+      notes = [...pinned, ...others];
+
+      notes.forEach((note, idx) => {
+        if(filterText && !note.title.toLowerCase().includes(filterText)
+          && !note.content.toLowerCase().includes(filterText)
+          && !(note.checklist && note.checklist.some(c=>c.text.toLowerCase().includes(filterText)))) return;
+
+        const card = document.createElement("div");
+        card.className = "note-card" + (note.pinned ? " note-pinned" : "");
+        card.style.borderTop = `4px solid ${note.color||"#3a86ff"}`;
+
+        const palette = document.createElement("div");
+        palette.className = "color-palette";
+        noteColors.forEach(color => {
+          const dot = document.createElement("div");
+          dot.className = "color-dot"; dot.style.background = color;
+          if (note.color === color) dot.classList.add("selected");
+          dot.onclick = () => {updateNote(idx, note, {color});};
+          palette.appendChild(dot);
+        });
+
+        const pinBtn = document.createElement("button");
+        pinBtn.className = "btn " + (note.pinned ? "unpin-btn" : "pin-btn");
+        pinBtn.textContent = note.pinned ? "Unpin" : "Pin";
+        pinBtn.onclick = () => updateNote(idx, note, { pinned: !note.pinned });
+
+        const title = document.createElement("textarea");
+        title.className = "note-title";
+        title.value = note.title; title.placeholder = "Title"; title.rows = 1;
+        title.addEventListener("change", () => { updateNote(idx, note, { title: title.value }); });
+
+        const reminderDiv = document.createElement('div');
+        let reminderLabel = "";
+        if (note.reminder) reminderLabel = "⏰ " + (new Date(note.reminder)).toLocaleString();
+        if (note.reminder && new Date(note.reminder).getTime() < Date.now()) reminderLabel += " (expired)";
+        reminderDiv.className = "reminder";
+        if (reminderLabel) reminderDiv.textContent = reminderLabel;
+
+        const reminderSetBtn = document.createElement("button");
+        reminderSetBtn.className = "btn";
+        reminderSetBtn.style.background = "#43aa8b";
+        reminderSetBtn.textContent = note.reminder ? "Update Reminder" : "Set Reminder";
+        reminderSetBtn.onclick = () => {
+          const val = prompt("Enter reminder date & time (yyyy-mm-ddTHH:MM):",
+            note.reminder ? note.reminder.slice(0,16) : "");
+          if (val && !isNaN(new Date(val).getTime()))
+            updateNote(idx, note, { reminder: val, reminded: false });
+        };
+
+        const checklistDiv = document.createElement("div");
+        checklistDiv.className = "checklist";
+        (note.checklist||[]).forEach((item, cIdx) => {
+          const box = document.createElement("input");
+          box.type = "checkbox"; box.checked = item.checked;
+          box.onchange = ()=> {
+            let updated = [...(note.checklist||[])];
+            updated[cIdx].checked = box.checked;
+            updateNote(idx, note, { checklist: updated });
+          };
+          const span = document.createElement("span");
+          span.textContent = item.text;
+          span.style.textDecoration = box.checked ? "line-through" : "";
+          checklistDiv.appendChild(box); checklistDiv.appendChild(span);
+          span.ondblclick = () => {
+            const val = prompt("Edit Checklist Item:", span.textContent);
+            if (val !== null && val.trim()!=="") {
+              let updated = [...(note.checklist||[])];
+              updated[cIdx].text = val.trim();
+              updateNote(idx, note, { checklist: updated });
+            }
+          };
+          const rem = document.createElement("button");
+          rem.textContent = "x"; rem.style.marginLeft = "4px"; rem.style.border = "none";
+          rem.style.background = "transparent"; rem.style.color = "#fb3640";
+          rem.style.cursor = "pointer"; rem.onclick = ()=> {
+            let updated = [...(note.checklist||[])];
+            updated.splice(cIdx,1);
+            updateNote(idx, note, { checklist: updated });
+          };
+          checklistDiv.appendChild(rem);
+          checklistDiv.appendChild(document.createElement("br"));
+        });
+        const addCheckBtn = document.createElement("button");
+        addCheckBtn.className = "btn";
+        addCheckBtn.style.background = "#fbbf24"; addCheckBtn.style.color="#333";
+        addCheckBtn.textContent = "Add Checklist"; addCheckBtn.onclick = ()=> {
+          const val = prompt("Enter checklist item:");
+          if (val && val.trim()!=="") {
+            updateNote(idx, note, { checklist: [...(note.checklist||[]), {text:val.trim(), checked:false}] });
+          }
+        };
+
+        const content = document.createElement("textarea");
+        content.className = "note-content";
+        content.value = note.content; content.placeholder = "Write here...";
+        content.style.minHeight = window.innerWidth < 700 ? "140px" : "180px";
+        content.addEventListener("change", ()=> { updateNote(idx, note, { content: content.value }); });
+
+        const actions = document.createElement("div");
+        actions.className = "note-actions";
+        const saveBtn = document.createElement("button");
+        saveBtn.className = "btn"; saveBtn.textContent = "Save";
+        saveBtn.onclick = () => updateNote(idx, note, {});
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "btn delete-btn"; deleteBtn.textContent = "Delete";
+        deleteBtn.onclick = () => deleteNote(idx);
+        actions.appendChild(saveBtn); actions.appendChild(deleteBtn); actions.appendChild(pinBtn);
+
+        card.appendChild(palette);
+        card.appendChild(title);
+        card.appendChild(reminderDiv);
+        card.appendChild(reminderSetBtn);
+        card.appendChild(checklistDiv);
+        card.appendChild(addCheckBtn);
+        card.appendChild(content);
+        card.appendChild(actions);
+        container.appendChild(card);
+      });
+    }
+
+    document.getElementById("addNoteBtn").onclick = function() {
+      const notes = getNotes();
+      notes.unshift({
+        title: "",
+        content: "",
+        color: noteColors[Math.floor(Math.random()*noteColors.length)],
+        checklist: [],
+        pinned: false,
+        reminder: "",
+        reminded: false
+      });
+      saveNotes(notes);
+      renderNotes(document.getElementById("searchInput").value.trim().toLowerCase());
+    };
+    function updateNote(idx, oldNote, changed) {
+      const notes = getNotes();
+      notes[idx] = {...oldNote, ...changed};
+      saveNotes(notes);
+      renderNotes(document.getElementById("searchInput").value.trim().toLowerCase());
+    }
+    function deleteNote(idx) {
+      const notes = getNotes();
+      notes.splice(idx, 1);
+      saveNotes(notes);
+      renderNotes(document.getElementById("searchInput").value.trim().toLowerCase());
+    }
+    document.getElementById("searchInput").addEventListener("input", function() {
+      renderNotes(this.value.trim().toLowerCase());
+    });
+
+    window.addEventListener('storage', function() {
+      renderNotes(document.getElementById("searchInput").value.trim().toLowerCase());
+    });
+    renderNotes();
+  </script>
+</body>
+</html>
